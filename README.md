@@ -2,13 +2,13 @@
 
 Mã tái lập bốn công trình và kiểm chứng **Adaptive Switching and Noise Mixture (ASNM)** trên MS-AR.
 
-| Thư mục | Nội dung | Lệnh |
-| --- | --- | --- |
-| `dsarf/` | Đánh giá dự báo ngắn hạn DSARF trên Hangzhou | `python -m dsarf.run` |
-| `ds3m/` | Huấn luyện lại DS³M trên Toy và lưu trọng số | `python -m ds3m.run` |
-| `redsds/` | Đánh giá RED-SDS trên Exchange Rate | `python -m redsds.run` |
-| `ncdssm/` | Đánh giá NCDSSM-LL trên Bouncing Ball với 80% quan sát bị thiếu | `python -m ncdssm.run` |
-| `asnm/` | ASNM trên MS-AR và các thực nghiệm đối chứng | `python -m asnm.run_transition_bank` |
+| Thư mục | Nội dung | Lệnh | Mã tác giả |
+| --- | --- | --- | --- |
+| `dsarf/` | Đánh giá dự báo ngắn hạn DSARF trên Hangzhou | `python -m dsarf.run` | [DSARF](https://github.com/ostadabbas/DSARF) |
+| `ds3m/` | Huấn luyện lại DS³M trên Toy và lưu trọng số | `python -m ds3m.run` | [DS³M](https://github.com/Sherry-Xu/Deep-Switching-State-Space-Model) |
+| `redsds/` | Đánh giá RED-SDS trên Exchange Rate | `python -m redsds.run` | [RED-SDS](https://github.com/abdulfatir/REDSDS) |
+| `ncdssm/` | Đánh giá NCDSSM-LL trên Bouncing Ball với 80% quan sát bị thiếu | `python -m ncdssm.run` | [NCDSSM](https://github.com/clear-nus/NCDSSM) |
+| `asnm/` | ASNM trên MS-AR và các thực nghiệm đối chứng | `python -m asnm.run_transition_bank` | |
 
 Chạy các lệnh từ thư mục gốc của kho mã. Môi trường đã kiểm tra dùng Git, Python 3.11 và uv trên Linux x86-64.
 
@@ -59,16 +59,7 @@ Các tệp `transition_bank_*` trong `asnm/results/` ghi cấu hình, CRPS theo 
 
 ### Đối chứng số đếm trên MS-AR và GDP
 
-Dùng môi trường `.venv-msar` đã thiết lập ở mục trên.
-
-Đặt tệp `GDPC1.csv` tại `asnm/data/GDPC1.csv`, với hai cột `observation_date` và `GDPC1`. Khi thư mục mã nguồn nằm trực tiếp trong `spa`, lệnh sau lấy đúng bản dữ liệu đã dùng.
-
-```bash
-mkdir -p asnm/data
-cp ../experiments/data/GDPC1.csv asnm/data/GDPC1.csv
-```
-
-Khi chạy độc lập, tải CSV từ FRED. Số liệu có thể khác khi FRED công bố bản hiệu chỉnh mới. [Chuỗi GDPC1 trên FRED](https://fred.stlouisfed.org/series/GDPC1)
+Dùng môi trường `.venv-msar` đã thiết lập ở mục trên. Tệp `asnm/data/GDPC1.csv` là bản dữ liệu đã dùng để chạy backtest GDP trong báo cáo. [Chuỗi GDPC1 trên FRED](https://fred.stlouisfed.org/series/GDPC1)
 
 ```bash
 .venv-msar/bin/python -m unittest asnm.test_msar -v
@@ -88,3 +79,17 @@ Chạy đủ năm lượt huấn luyện DS³M ở phần tái lập. Theo mặc
 ```
 
 Các thực nghiệm tạo điểm dự báo, bảng tổng hợp và cấu hình trong `asnm/results/`.
+
+## 3. Kết quả đã lưu và tạo lại bảng, hình
+
+Trong bản làm việc có lưu kết quả, `results/recorded/` của mỗi paper chứa nhật ký và kết quả gốc, còn `asnm/results/recorded/` chứa điểm số và giao thức đã dùng trong báo cáo. Các thư mục `results/` nằm ngoài phạm vi theo dõi của Git. Khi clone, chạy các lệnh ở mục 1 và 2 để tạo lại kết quả. Khi chép nguyên thư mục làm việc, kết quả đã lưu được mang theo.
+
+Chạy các lệnh dưới đây sau khi có kết quả của bốn paper, MS-AR, GDP, DS³M ở cả hai mức số hạt và ASNM. Bảng LaTeX và hình PDF được ghi vào `asnm/results/`. Thêm `--recorded` vào các lệnh để tạo bảng và hình từ kết quả đã lưu trong `results/recorded/`.
+
+```bash
+.venv-msar/bin/python -m asnm.build_report_assets
+.venv-msar/bin/python -m asnm.build_graduate_assets
+.venv-msar/bin/python -m asnm.build_transition_bank_assets
+```
+
+Nếu dùng năm bộ trọng số DS³M đã lưu để chạy đối chứng, truyền `--paper-results ds3m/results/recorded`.

@@ -4,4 +4,5 @@ __pycache__/
 .idea/
 .vscode/
 /*/results/
-/asnm/data/
+/asnm/data/*
+!/asnm/data/GDPC1.csv

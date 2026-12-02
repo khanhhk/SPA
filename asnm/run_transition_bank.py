@@ -1,4 +1,4 @@
-"""Validate and independently test a transition-speed and observation-scale bank."""
+"""Calibrate and independently evaluate Adaptive Switching and Noise Mixture (ASNM)."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict

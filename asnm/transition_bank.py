@@ -1,4 +1,4 @@
-"""Causal model averaging over regime switching rates and observation scales."""
+"""Adaptive Switching and Noise Mixture (ASNM) for Gaussian MS-AR models."""
 from dataclasses import dataclass
 from itertools import product
 

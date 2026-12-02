@@ -1,4 +1,4 @@
-"""Retrain DS³M on Toy and export the weights used by the proposed solution."""
+"""Retrain DS³M on Toy and export the weights used by the discounted-count comparison."""
 
 import csv
 import shutil

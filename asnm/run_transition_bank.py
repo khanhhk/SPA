@@ -100,7 +100,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--stage", choices=("validation", "test", "all"), default="all")
-    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "results")
+    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "results" / "independent")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     build = args.output / "transition_bank_protocol.json"

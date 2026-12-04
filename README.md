@@ -1,95 +1,72 @@
 # Dự báo chuỗi thời gian với mô hình Markov ẩn
 
-Mã tái lập bốn công trình và kiểm chứng **Adaptive Switching and Noise Mixture (ASNM)** trên MS-AR.
+Bốn bản cài đặt độc lập bằng Python và PyTorch, cùng phương pháp đề xuất **Adaptive Switching and Noise Mixture (ASNM)**.
 
-| Thư mục | Nội dung | Lệnh | Mã tác giả |
-| --- | --- | --- | --- |
-| `dsarf/` | Đánh giá dự báo ngắn hạn DSARF trên Hangzhou | `python -m dsarf.run` | [DSARF](https://github.com/ostadabbas/DSARF) |
-| `ds3m/` | Huấn luyện lại DS³M trên Toy và lưu trọng số | `python -m ds3m.run` | [DS³M](https://github.com/Sherry-Xu/Deep-Switching-State-Space-Model) |
-| `redsds/` | Đánh giá RED-SDS trên Exchange Rate | `python -m redsds.run` | [RED-SDS](https://github.com/abdulfatir/REDSDS) |
-| `ncdssm/` | Đánh giá NCDSSM-LL trên Bouncing Ball với 80% quan sát bị thiếu | `python -m ncdssm.run` | [NCDSSM](https://github.com/clear-nus/NCDSSM) |
-| `asnm/` | ASNM trên MS-AR và các thực nghiệm đối chứng | `python -m asnm.run_transition_bank` | |
+| Thư mục | Thực nghiệm | Công trình |
+| --- | --- | --- |
+| `dsarf/` | DSARF một và ba chế độ, dự báo cuốn chiếu trên Hangzhou | [AAAI 2021](https://doi.org/10.1609/aaai.v35i8.16907) |
+| `ds3m/` | DS³M với hai chế độ, dự báo một bước trên Toy | [IJF](https://doi.org/10.1016/j.ijforecast.2025.05.001) |
+| `redsds/` | RED-SDS với thời lượng tường minh trên Exchange Rate | [NeurIPS 2021](https://proceedings.neurips.cc/paper_files/paper/2021/hash/fb4c835feb0a65cc39739320d7a51c02-Abstract.html) |
+| `ncdssm/` | NCDSSM-LL trên Bouncing Ball với 80% quan sát bị thiếu | [ICML 2023](https://proceedings.mlr.press/v202/ansari23a.html) |
+| `asnm/` | ASNM trên MS-AR và các thực nghiệm đối chứng | |
 
-Chạy các lệnh từ thư mục gốc của kho mã. Môi trường đã kiểm tra dùng Git, Python 3.11 và uv trên Linux x86-64.
+## Cài đặt
 
-## 1. Tái lập bốn công trình
-
-Mỗi lệnh dùng đúng phiên bản mã nguồn của tác giả. Các lệnh tải mã, dữ liệu và trọng số công bố khi cần. Kết quả, cấu hình và nhật ký được lưu trong thư mục `results/seed-<số>/` của từng công trình. Dùng `--source` để chỉ định bản sao mã tác giả, hoặc `--output` để lưu kết quả ở vị trí khác. RED-SDS và NCDSSM hỗ trợ `--checkpoint` để dùng tệp trọng số công bố đã tải về.
-
-### DSARF, DS³M và NCDSSM
+Dùng Python 3.11. Môi trường đã kiểm tra chạy trên CPU Linux x86-64. Chạy lệnh từ thư mục gốc của repo.
 
 ```bash
 uv venv --python 3.11 .venv-papers
-uv pip install --python .venv-papers/bin/python \
-  --torch-backend cpu -r requirements-modern.txt
+uv pip install --python .venv-papers/bin/python --torch-backend cpu -r requirements-modern.txt
+uv venv --python 3.11 .venv-msar
+uv pip install --python .venv-msar/bin/python -r asnm/requirements.txt
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+```
 
-.venv-papers/bin/python -m dsarf.run
-.venv-papers/bin/python -m ncdssm.run
+## Huấn luyện lại bốn mô hình
+
+Mỗi lệnh tự khởi tạo mô hình, huấn luyện và chốt trọng số bằng tập hiệu chỉnh trước khi chấm trên tập kiểm tra. Dùng `--epochs` cho lượt chạy thử, hoặc `--output` để chỉ định đích mới. Mỗi thư mục seed lưu cấu hình và chỉ số (`run.json`), lịch sử huấn luyện (`history.json`), dự báo (`predictions.npz`) và trọng số (`model_weights.pt`). Các thư mục có kết quả đã ghi cần dùng đích mới khi chạy lại.
+
+```bash
+for seed in 0 1 2; do
+  .venv-papers/bin/python -m dsarf.run --regimes 1 --seed "$seed"
+  .venv-papers/bin/python -m dsarf.run --regimes 3 --seed "$seed"
+  .venv-papers/bin/python -m redsds.run --seed "$seed"
+done
 for seed in 0 1 2 3 4; do
   .venv-papers/bin/python -m ds3m.run --seed "$seed"
+  .venv-papers/bin/python -m ncdssm.run --seed "$seed"
 done
 ```
 
-### RED-SDS
+### Dữ liệu và cấu hình
 
-RED-SDS sử dụng môi trường riêng để tương thích với GluonTS và MXNet. Cài Pydantic 1.10.27 sau khi cài các thư viện còn lại.
+- **DSARF.** Tải riêng tệp Hangzhou `hangzhou.mat`. Mã coi giá trị 0 trong tệp phát hành là thiếu và chuẩn hóa trên 19 ngày huấn luyện. Ngày thứ 20 để hiệu chỉnh và năm ngày cuối để kiểm tra. Dự báo một bước với 10 nhân tố, độ trễ 1 và 2. Trọng số nhân tố tại thời điểm đã quan sát được cập nhật có điều kiện theo từng chế độ, rồi dùng trung bình hỗn hợp cho bước sau. [Dữ liệu Hangzhou](https://raw.githubusercontent.com/ostadabbas/DSARF/master/DSARF_v0.0/data/hangzhou.mat)
+- **DS³M.** Tải riêng hai tệp CSV đóng vai trò quan sát và nhãn. Chuỗi nhãn dài hơn một phần tử vì chứa trạng thái ban đầu. Dùng 1.000, 480 và 500 đích dự báo theo thứ tự thời gian, với ngữ cảnh 20 bước. Chọn ánh xạ tên chế độ theo F1 trên tập hiệu chỉnh. [Dữ liệu Toy](https://github.com/Sherry-Xu/Deep-Switching-State-Space-Model/tree/master/data/Toy)
+- **RED-SDS.** Đọc trực tiếp dữ liệu Exchange Rate dạng JSON từ tệp nén công khai. Giữ 124 bước ngữ cảnh, dự báo 30 bước tại năm mốc cuốn chiếu mỗi chuỗi và dùng 100 mẫu dự báo. Bản cài đặt dùng cửa sổ huấn luyện cách nhau 24 bước, chuẩn hóa từng cửa sổ và dùng nhiệt độ cố định 1. [Dữ liệu Exchange Rate](https://raw.githubusercontent.com/mbohlkeschneider/gluon-ts/mv_release/datasets/exchange_rate_nips.tar.gz)
+- **NCDSSM-LL.** Sinh 5.000/500/500 chuỗi Bouncing Ball với hạt giống dữ liệu cố định, phản xạ đàn hồi tại hai vách và mặt nạ thiếu xác suất 0,8 ở đoạn ngữ cảnh. Dùng RK4 với bước tối đa 0,05 giây, cập nhật hiệp phương sai dạng Joseph và 50 mẫu biên tại mỗi thời điểm dự báo. Giới hạn huấn luyện mặc định là 800 lượt cập nhật, so với 5.000 lượt trong công bố.
 
-```bash
-uv venv --python 3.11 .venv-redsds
-uv pip install --python .venv-redsds/bin/python \
-  --torch-backend cpu -r redsds/requirements.txt
-uv pip install --python .venv-redsds/bin/python --no-deps pydantic==1.10.27
-.venv-redsds/bin/python -m redsds.run
-```
+Các tệp tải được đối chiếu SHA-256. Ba lệnh dùng dữ liệu tải hỗ trợ `--data-dir` để chỉ định thư mục tệp sẵn có cho lượt chạy ngoại tuyến.
 
-## 2. Kiểm chứng ASNM và các đối chứng
-
-### ASNM trên MS-AR
-
-ASNM cập nhật hậu nghiệm của tốc độ chuyển chế độ và độ nhiễu. Chương trình chọn cấu hình trên 64 chuỗi hiệu chỉnh, rồi đánh giá trên 400 chuỗi kiểm tra mới. Dữ liệu được sinh trong chương trình.
+## ASNM và các thực nghiệm đối chứng
 
 ```bash
-uv venv --python 3.11 .venv-msar
-uv pip install --python .venv-msar/bin/python -r asnm/requirements.txt
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
-  .venv-msar/bin/python -m asnm.run_transition_bank --workers 4
-```
-
-Các tệp `transition_bank_*` trong `asnm/results/` ghi cấu hình, CRPS theo chuỗi và khoảng tin cậy ghép cặp. Dùng `--stage validation` và `--stage test` để chạy riêng hai giai đoạn trong cùng thư mục đích.
-
-### Đối chứng số đếm trên MS-AR và GDP
-
-Dùng môi trường `.venv-msar` đã thiết lập ở mục trên. Tệp `asnm/data/GDPC1.csv` là bản dữ liệu đã dùng để chạy backtest GDP trong báo cáo. [Chuỗi GDPC1 trên FRED](https://fred.stlouisfed.org/series/GDPC1)
-
-```bash
-.venv-msar/bin/python -m unittest asnm.test_msar -v
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
-  .venv-msar/bin/python -m asnm.run_experiment
-```
-
-### Kiểm chứng trực tiếp trên DS³M
-
-Chạy đủ năm lượt huấn luyện DS³M ở phần tái lập. Theo mặc định, chương trình đối chứng đọc các thư mục `seed-0` đến `seed-4` trong `ds3m/results/` và đối chiếu SHA-256 của từng bộ trọng số. Nếu đặt đầu ra DS³M ở vị trí khác, truyền thư mục chứa các thư mục theo lần chạy qua `--paper-results`.
-
-```bash
-.venv-papers/bin/python -m unittest asnm.test_ds3m_extension -v
+.venv-msar/bin/python -m asnm.run_experiment
+.venv-msar/bin/python -m asnm.run_transition_bank --workers 4
 .venv-papers/bin/python -m asnm.run_ds3m_extension
 .venv-papers/bin/python -m asnm.run_ds3m_extension \
-  --particles 256 --output asnm/results/ds3m-256
+  --particles 256 --output asnm/results/independent/ds3m-256
 ```
 
-Các thực nghiệm tạo điểm dự báo, bảng tổng hợp và cấu hình trong `asnm/results/`.
+ASNM chọn cấu hình trên 64 chuỗi hiệu chỉnh và đánh giá trên 400 chuỗi kiểm tra độc lập. Đối chứng GDP dùng bản dữ liệu kèm theo trong `asnm/data/GDPC1.csv`. Đối chứng DS³M dùng năm bộ trọng số do repo huấn luyện, xác minh SHA-256 và giữ các mạng sinh cố định khi thay đổi quy tắc chuyển. Dùng `--paper-results` nếu các kết quả DS³M đã lưu ở đích tùy chỉnh.
 
-## 3. Kết quả đã lưu và tạo lại bảng, hình
-
-Trong bản làm việc có lưu kết quả, `results/recorded/` của mỗi paper chứa nhật ký và kết quả gốc, còn `asnm/results/recorded/` chứa điểm số và giao thức đã dùng trong báo cáo. Các thư mục `results/` nằm ngoài phạm vi theo dõi của Git. Khi clone, chạy các lệnh ở mục 1 và 2 để tạo lại kết quả. Khi chép nguyên thư mục làm việc, kết quả đã lưu được mang theo.
-
-Chạy các lệnh dưới đây sau khi có kết quả của bốn paper, MS-AR, GDP, DS³M ở cả hai mức số hạt và ASNM. Bảng LaTeX và hình PDF được ghi vào `asnm/results/`. Thêm `--recorded` vào các lệnh để tạo bảng và hình từ kết quả đã lưu trong `results/recorded/`.
+## Kiểm tra và tạo bảng, hình
 
 ```bash
+.venv-papers/bin/python -m unittest dsarf.test_model ds3m.test_model redsds.test_model ncdssm.test_model asnm.test_ds3m_extension -v
+.venv-msar/bin/python -m unittest asnm.test_msar -v
 .venv-msar/bin/python -m asnm.build_report_assets
 .venv-msar/bin/python -m asnm.build_graduate_assets
 .venv-msar/bin/python -m asnm.build_transition_bank_assets
 ```
 
-Nếu dùng năm bộ trọng số DS³M đã lưu để chạy đối chứng, truyền `--paper-results ds3m/results/recorded`.
+Bảng và hình được ghi vào `asnm/results/independent/`. Git bỏ qua các thư mục kết quả và dữ liệu cache. Chép nguyên thư mục làm việc để mang theo cả trọng số, dự báo và kết quả đã chạy.

@@ -6,7 +6,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from .build_report_assets import COLORS, asset_parser, number, results_directory, styled_axis
+from .build_report_assets import COLORS, number, results_directory, styled_axis
 
 
 NAMES = {"fixed": "Cố định", "discount": "Chiết khấu", "window": "Cửa sổ", "oracle": "Biết ma trận thật"}
@@ -22,9 +22,9 @@ def interval(row):
     return "[" + number(row.lower, 5) + ", " + number(row.upper, 5) + "]"
 
 
-def write_tables(summary, results, recorded):
+def write_tables(summary, results):
     seeds = []
-    ds3m_results = results_directory("ds3m", recorded)
+    ds3m_results = results_directory("ds3m")
     for seed in range(5):
         record = json.loads((ds3m_results / f"seed-{seed}" / "run.json").read_text())
         metrics = record["metrics"]
@@ -46,12 +46,6 @@ def write_tables(summary, results, recorded):
         row = summary.loc[(scenario, h, method)]
         contrasts.append([SCENARIOS[scenario], str(h), NAMES[method], number(row.delta_crps, 5), interval(row)])
     lines.append(rows_command("DeepContrasts", contrasts))
-    measure = summary.loc[("shift", 1, "discount")]
-    change = number(-100 * measure.delta_crps / summary.loc[("shift", 1, "fixed"), "crps"], 2)
-    abstract = (rf"Trong mô phỏng DS\textsuperscript{{3}}M, nhóm ghi nhận CRPS một bước giảm {change}\% "
-                "sau khi ma trận chuyển thay đổi. Ở bốn bước, khoảng tin cậy của chênh lệch chứa 0.")
-    lines.append(r"\newcommand{\DeepAbstract}{" + abstract + "}\n")
-
     sensitivity = pd.read_csv(results / "ds3m-256" / "ds3m_extension_summary.csv").set_index(
         ["scenario", "horizon", "method"]
     )
@@ -85,9 +79,8 @@ def plot_paths(results):
 
 
 if __name__ == "__main__":
-    args = asset_parser(__doc__).parse_args()
-    results = results_directory("asnm", args.recorded)
+    results = results_directory("asnm")
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "pdf.fonttype": 42})
     data = pd.read_csv(results / "ds3m_extension_summary.csv").set_index(["scenario", "horizon", "method"])
-    write_tables(data, results, args.recorded)
+    write_tables(data, results)
     plot_paths(results)

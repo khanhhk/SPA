@@ -6,15 +6,13 @@ import gzip
 import json
 from pathlib import Path
 import shutil
-import sys
-import tempfile
 
 import numpy as np
 import torch
 
 
-from _reproduction import checkout_revision, sha256
-from ds3m.run import COMMIT, SOURCE
+from _experiment import sha256
+from ds3m.model import DS3M
 
 
 ROOT = Path(__file__).resolve().parent
@@ -43,26 +41,7 @@ def initial(model, shape, uniform, transition):
     p0 = transition[1, 0] / (transition[0, 1] + transition[1, 0])
     return State(torch.zeros((*shape, 1)), (uniform >= p0).long(),
                  torch.zeros((*shape, model.z_dim)),
-                 torch.zeros((1, int(np.prod(shape)), model.h_dim)))
-
-
-def gaussian_parameters(model, hidden, value, network, shape):
-    features = torch.cat((hidden.reshape(*shape, model.h_dim), value), dim=-1)
-    body = getattr(model, network + "_list")
-    means = getattr(model, network + "_mean_list")
-    scales = getattr(model, network + "_std_list")
-    output = []
-    for index in range(model.d_dim):
-        features_j = features[..., index, :] if network == "yemission" else features
-        hidden_j = body[index](features_j)
-        output.append((means[index](hidden_j), scales[index](hidden_j)))
-    mean, scale = zip(*output)
-    return torch.stack(mean, dim=-2), torch.stack(scale, dim=-2)
-
-
-def select(values, regime):
-    index = regime[..., None, None].expand(*regime.shape, 1, values.shape[-1])
-    return values.gather(-2, index).squeeze(-2)
+                 torch.zeros((*shape, model.h_dim)))
 
 
 def predict(model, old, transition, noise, observation_scale=1):
@@ -70,13 +49,11 @@ def predict(model, old, transition, noise, observation_scale=1):
     shape = old.regime.shape
     batch = torch.arange(shape[0]).view(shape[0], *([1] * (len(shape) - 1)))
     regime = (uniform >= transition[batch, old.regime, 0]).long()
-    _, hidden = model.rnn_forward(old.y.reshape(1, -1, 1), old.hidden)
-    mean, scale = gaussian_parameters(model, hidden, old.z, "ztrainsition", shape)
-    z = select(mean, regime) + select(scale, regime) * z_noise
-    hidden_j = hidden.reshape(*shape, 1, model.h_dim).expand(*shape, 2, model.h_dim)
-    mean, scale = gaussian_parameters(model, hidden_j, z.unsqueeze(-2).expand(*shape, 2, z.shape[-1]),
-                                      "yemission", (*shape, 2))
-    y = select(mean, regime) + observation_scale * select(scale, regime) * y_noise
+    hidden = model.advance(old.y, old.hidden)
+    mean, scale = model.transition_parameters(hidden, old.z)
+    z = DS3M.choose(mean, regime) + DS3M.choose(scale, regime) * z_noise
+    mean, scale = model.emission_parameters(hidden, z.unsqueeze(-2).expand(*shape, 2, z.shape[-1]))
+    y = DS3M.choose(mean, regime) + observation_scale * DS3M.choose(scale, regime) * y_noise
     return State(y, regime, z, hidden)
 
 
@@ -104,11 +81,10 @@ def assimilate(model, old, observed, transition, z_noise, offset):
     """Enumerate destination states for each equally weighted parent particle."""
     shape = old.regime.shape
     batch, num_particles = shape
-    _, hidden = model.rnn_forward(old.y.reshape(1, -1, 1), old.hidden)
-    mean, scale = gaussian_parameters(model, hidden, old.z, "ztrainsition", shape)
+    hidden = model.advance(old.y, old.hidden)
+    mean, scale = model.transition_parameters(hidden, old.z)
     candidate = mean + scale * z_noise
-    hidden_j = hidden.reshape(*shape, 1, model.h_dim).expand(*shape, 2, model.h_dim)
-    mean, scale = gaussian_parameters(model, hidden_j, candidate, "yemission", (*shape, 2))
+    mean, scale = model.emission_parameters(hidden, candidate)
     log_p_y = (-0.5 * ((observed[:, None, None, None] - mean) / scale).square()
                - scale.log()).sum(dim=-1)
     prior_row = transition[torch.arange(batch)[:, None], old.regime]
@@ -193,6 +169,8 @@ def increased_switching(base):
     changed[1, 0] *= 1.6
     changed[0, 0] = 1 - changed[0, 1]
     changed[1, 1] = 1 - changed[1, 0]
+    if torch.any(changed < 0):
+        raise ValueError("The 1.6× switching intervention is invalid for this fitted transition matrix")
     return changed
 
 
@@ -240,30 +218,25 @@ def main(args):
     torch.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     rows, checkpoints = [], []
-    with tempfile.TemporaryDirectory(prefix="ds3m-extension-") as temp:
-        clone = Path(temp) / "repo"
-        checkout_revision(args.source or SOURCE, COMMIT, clone)
-        sys.path.insert(0, str(clone))
-        from src.DSSSMCode import DSSSM
+    for seed in MODEL_SEEDS:
+        output = args.paper_results / f"seed-{seed}"
+        weight_file = output / "model_weights.pt"
+        run = json.loads((output / "run.json").read_text())
+        digest = sha256(weight_file)
+        if run.get("implementation") != "independent" or run["sha256"][weight_file.name] != digest:
+            raise ValueError(f"DS³M checkpoint metadata mismatch for seed {seed}")
+        model = DS3M(**run["config"]["model"])
+        model.load_state_dict(torch.load(weight_file, weights_only=True, map_location="cpu"))
+        model.eval()
+        base = model.transition_matrix().detach()
+        changed = increased_switching(base)
+        checkpoints.append({"seed": seed, "weights_sha256": digest, "base": base.tolist(),
+                            "changed": changed.tolist()})
+        for scenario in SCENARIOS:
+            print(f"DS3M checkpoint {seed}, {scenario}", flush=True)
+            for method in METHODS:
+                rows.extend(evaluate(model, seed, scenario, base, changed, method, args.particles))
 
-        for seed in MODEL_SEEDS:
-            output = args.paper_results / f"seed-{seed}"
-            weight_file = output / "model_weights.pt"
-            run = json.loads((output / "run.json").read_text())
-            digest = sha256(weight_file)
-            if run["commit"] != COMMIT or run["sha256"][weight_file.name] != digest:
-                raise ValueError(f"DS³M checkpoint metadata mismatch for seed {seed}")
-            model = DSSSM(1, 1, 10, 2, 2, 1, torch.device("cpu"))
-            model.load_state_dict(torch.load(weight_file, weights_only=True, map_location="cpu"))
-            model.eval()
-            base = model.TransitionMatrix().detach()
-            changed = increased_switching(base)
-            checkpoints.append({"seed": seed, "weights_sha256": digest, "base": base.tolist(),
-                                "changed": changed.tolist()})
-            for scenario in SCENARIOS:
-                print(f"DS3M checkpoint {seed}, {scenario}", flush=True)
-                for method in METHODS:
-                    rows.extend(evaluate(model, seed, scenario, base, changed, method, args.particles))
 
     write_csv(args.output / "ds3m_extension_summary.csv", summarize(rows))
     raw = args.output / "ds3m_extension_scores.csv"
@@ -273,7 +246,7 @@ def main(args):
             shutil.copyfileobj(stream, compressed)
     raw.unlink()
     protocol = {
-        "checkpoints": checkpoints, "ds3m_commit": COMMIT, "torch": torch.__version__,
+        "checkpoints": checkpoints, "ds3m_implementation": "independent", "torch": torch.__version__,
         "particles_and_forecast_members": args.particles, "streams_per_checkpoint": STREAMS,
         "length": LENGTH, "break_index": BREAK, "scored_origins": ORIGINS, "horizons": [1, HORIZON],
         "adaptation": {"decay": 0.95, "prior_strength": 10, "window": 32},
@@ -285,9 +258,8 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--paper-results", type=Path, default=ROOT.parent / "ds3m" / "results",
+    parser.add_argument("--paper-results", type=Path, default=ROOT.parent / "ds3m" / "results" / "independent",
                         help="Directory containing the seed-specific DS³M training results")
-    parser.add_argument("--output", type=Path, default=ROOT / "results")
-    parser.add_argument("--source", help="Local clone with the pinned upstream DS³M revision")
+    parser.add_argument("--output", type=Path, default=ROOT / "results" / "independent")
     parser.add_argument("--particles", type=int, choices=(64, 128, 256), default=128)
     main(parser.parse_args())

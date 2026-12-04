@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from .build_graduate_assets import rows_command
-from .build_report_assets import LABELS, asset_parser, number, results_directory, styled_axis
+from .build_report_assets import LABELS, number, results_directory, styled_axis
 
 
 MODEL_NAMES = {**LABELS, "speed_only": "Chỉ đổi tốc độ", "scale_only": "Chỉ đổi nhiễu",
@@ -59,5 +59,4 @@ def main(results):
 
 
 if __name__ == "__main__":
-    args = asset_parser(__doc__).parse_args()
-    main(results_directory("asnm", args.recorded))
+    main(results_directory("asnm"))

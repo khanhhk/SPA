@@ -24,15 +24,13 @@ class TransitionExperimentTests(unittest.TestCase):
         torch.testing.assert_close(empirical_crps(forecast, actual), expected)
 
     def test_uninformative_emission_leaves_transition_weights_at_prior(self):
-        zero = lambda x: torch.zeros_like(x[..., :1])
-        one = lambda x: torch.ones_like(x[..., :1])
-        model = SimpleNamespace(
-            d_dim=2, z_dim=1, h_dim=1, rnn_forward=lambda x, h: (x, h),
-            ztrainsition_list=[torch.nn.Identity()] * 2,
-            ztrainsition_mean_list=[zero] * 2, ztrainsition_std_list=[one] * 2,
-            yemission_list=[torch.nn.Identity()] * 2,
-            yemission_mean_list=[zero] * 2, yemission_std_list=[one] * 2,
-        )
+        def parameters(hidden, state):
+            shape = (*hidden.shape[:-1], 2, 1)
+            return torch.zeros(shape), torch.ones(shape)
+
+        model = SimpleNamespace(z_dim=1, h_dim=1,
+                                advance=lambda y, hidden: hidden,
+                                transition_parameters=parameters, emission_parameters=parameters)
         old = State(torch.zeros(1, 2, 1), torch.tensor([[0, 1]]), torch.zeros(1, 2, 1),
                     torch.zeros(1, 2, 1))
         transition = torch.tensor([[[0.9, 0.1], [0.2, 0.8]]])

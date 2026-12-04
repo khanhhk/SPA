@@ -6,3 +6,6 @@ __pycache__/
 /*/results/
 /asnm/data/*
 !/asnm/data/GDPC1.csv
+/ds3m/data/
+/dsarf/data/
+/redsds/data/

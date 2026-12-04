@@ -12,7 +12,7 @@ from .msar import Update, filtered_paths, fit_models, forecast_scores, oracle_pa
 
 
 ROOT = Path(__file__).resolve().parent
-RESULTS = ROOT / "results"
+RESULTS = ROOT / "results" / "independent"
 TRAIN = 300
 BREAK = 400
 LENGTH = 470
@@ -236,7 +236,7 @@ def bootstrap_differences(scores, group, index, baseline="fixed", block=1):
 
 
 def main():
-    RESULTS.mkdir(exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     selected, validation = tune_synthetic()
     rules = baseline_rules(*selected)
     synthetic = evaluate_synthetic(rules)

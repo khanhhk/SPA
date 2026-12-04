@@ -1,5 +1,4 @@
 """Create the figures, result tables and verified numeric macros for the report."""
-import argparse
 import json
 from pathlib import Path
 from statistics import mean, stdev
@@ -21,15 +20,8 @@ COLORS = {"fixed": "#334155", "window": "#b45309", "discount": "#057b72", "oracl
 MODELS = tuple(LABELS)
 
 
-def asset_parser(description):
-    parser = argparse.ArgumentParser(description=description)
-    parser.add_argument("--recorded", action="store_true", help="Use the saved runs from the report")
-    return parser
-
-
-def results_directory(component, recorded):
-    directory = REPO_ROOT / component / "results"
-    return directory / "recorded" if recorded else directory
+def results_directory(component):
+    return REPO_ROOT / component / "results" / "independent"
 
 
 def styled_axis(axis):
@@ -141,29 +133,28 @@ def table_lines(synthetic, gdp, ci):
     return synth_rows, gdp_rows, "\n".join(rows) + "\n"
 
 
-def replication_rows(recorded):
-    def metric(paper, name):
-        path = results_directory(paper, recorded) / "seed-0" / "run.json"
-        return json.loads(path.read_text())["metrics"][name]
+def replication_rows():
+    def aggregate(path, key, seeds, digits):
+        records = [json.loads((path / f"seed-{seed}" / "run.json").read_text()) for seed in range(seeds)]
+        for seed, record in enumerate(records):
+            if record["seed"] != seed or record["implementation"] != "independent":
+                raise ValueError(f"Unexpected run metadata for {path} seed {seed}")
+        scores = [record["metrics"][key] for record in records]
+        return math_number(mean(scores), digits) + r"\pm " + math_number(stdev(scores), digits)
 
-    ds3m_results = results_directory("ds3m", recorded)
-    ds3m = [json.loads((ds3m_results / f"seed-{seed}" / "run.json").read_text()) for seed in range(5)]
-    if [run["seed"] for run in ds3m] != list(range(5)):
-        raise ValueError("Expected the five DS3M seeds 0–4")
-    rmse = [run["metrics"]["1 RMSE"] for run in ds3m]
-    f1 = [run["metrics"]["5 F1 score"] for run in ds3m]
-    data = {
-        "DSARF": number(metric("dsarf", "NRMSE"), 2),
-        "DS3MRMSE": math_number(mean(rmse), 2) + r"\pm " + math_number(stdev(rmse), 2),
-        "DS3MFOne": math_number(mean(f1), 3) + r"\pm " + math_number(stdev(f1), 3),
-        "REDSDS": number(metric("redsds", "mean_weighted_quantile_loss"), 5),
-        "NCDSSM": number(metric("ncdssm", "forecast_mse"), 5),
+    return {
+        "PaperDSARF": aggregate(results_directory("dsarf") / "regimes-1", "NRMSE", 3, 2),
+        "PaperDSARFThree": aggregate(results_directory("dsarf") / "regimes-3", "NRMSE", 3, 2),
+        "PaperDSThreeMRMSE": aggregate(results_directory("ds3m"), "1 RMSE", 5, 2),
+        "PaperDSThreeMFOne": aggregate(results_directory("ds3m"), "5 F1 score", 5, 3),
+        "PaperREDSDS": aggregate(results_directory("redsds"), "mean_weighted_quantile_loss", 3, 5),
+        "PaperNCDSSM": aggregate(results_directory("ncdssm"), "forecast_mse", 5, 5),
+        "PaperNCDSSMMean": aggregate(results_directory("ncdssm"), "mean_forecast_mse", 5, 5),
+        "PaperNCDSSMImputation": aggregate(results_directory("ncdssm"), "imputation_mse", 5, 5),
     }
-    names = {"DS3MRMSE": "PaperDSThreeMRMSE", "DS3MFOne": "PaperDSThreeMFOne"}
-    return {names.get(key, "Paper" + key): value for key, value in data.items()}
 
 
-def write_tables(results, recorded):
+def write_tables(results):
     synthetic = pd.read_csv(results / "synthetic_summary.csv").set_index(["scenario", "horizon", "model"])
     gdp = pd.read_csv(results / "gdp_summary.csv").set_index(["horizon", "model"])
     ci = pd.read_csv(results / "synthetic_ci.csv").set_index(["scenario", "horizon", "model", "reference"])
@@ -186,7 +177,7 @@ def write_tables(results, recorded):
     real_delta = gdp_ci.loc[(4, "discount", "fixed")]
     fitted = protocol["gdp"]["msar"]
     macros = {
-        **replication_rows(recorded),
+        **replication_rows(),
         "ShiftFixed": number(synthetic.loc[("shift", 4, "fixed"), "crps"]),
         "ShiftDiscount": number(synthetic.loc[("shift", 4, "discount"), "crps"]),
         "ShiftWindow": number(synthetic.loc[("shift", 4, "window"), "crps"]),
@@ -224,9 +215,8 @@ def write_tables(results, recorded):
 
 
 if __name__ == "__main__":
-    args = asset_parser(__doc__).parse_args()
-    results = results_directory("asnm", args.recorded)
+    results = results_directory("asnm")
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "pdf.fonttype": 42})
-    write_tables(results, args.recorded)
+    write_tables(results)
     synthetic_figure(results)
     gdp_figure(results)

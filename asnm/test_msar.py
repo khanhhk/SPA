@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from .msar import Model, Update, filtered_paths, forecast_scores, mixture_quantile, transition_posterior
-from .run_experiment import BREAK, TRAIN, rolling_origins, simulate_scenarios
+from .simulation import BREAK, TRAIN, rolling_origins, simulate_scenarios
 
 
 class ForecastTests(unittest.TestCase):

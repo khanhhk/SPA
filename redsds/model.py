@@ -5,7 +5,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from _experiment import Gaussian
+from .utils import Gaussian
 
 
 def log_normal(x, mean, scale):
@@ -118,7 +118,8 @@ class REDSDS(nn.Module):
     @torch.inference_mode()
     def forecast(self, y, calendar, ids, samples):
         contexts, length = y.shape[:2]
-        expand = lambda x: x.repeat_interleave(samples, dim=0)
+        def expand(x):
+            return x.repeat_interleave(samples, dim=0)
         y, u = expand(y), self.controls(expand(calendar), expand(ids))
         z, _ = self.infer(y, u[:, :length])
         messages = self.latent_messages(z, u[:, :length])

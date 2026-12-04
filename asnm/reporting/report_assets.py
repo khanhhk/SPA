@@ -1,34 +1,22 @@
 """Create the figures, result tables and verified numeric macros for the report."""
 import json
-from pathlib import Path
 from statistics import mean, stdev
 
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.dates import YearLocator, DateFormatter
+from matplotlib.dates import DateFormatter, YearLocator
 import numpy as np
 import pandas as pd
 
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-LABELS = {
-    "ar": "AR(1)", "fixed": "MS-AR cố định", "cumulative": "MS-AR tích lũy",
-    "window": "MS-AR cửa sổ", "discount": "MS-AR chiết khấu", "oracle": "MS-AR biết $P_t$",
-}
-COLORS = {"fixed": "#334155", "window": "#b45309", "discount": "#057b72", "oracle": "#365db5"}
-MODELS = tuple(LABELS)
-
-
-def results_directory(component):
-    return REPO_ROOT / component / "results" / "independent"
-
-
-def styled_axis(axis):
-    axis.spines[["top", "right"]].set_visible(False)
-    axis.spines[["left", "bottom"]].set_color("#a4b4c0")
-    axis.grid(axis="y", color="#e3ebf0", linewidth=0.8)
-    axis.set_axisbelow(True)
+from .style import (
+    COLORS,
+    LABELS,
+    MODELS,
+    configure_matplotlib,
+    math_number,
+    number,
+    results_directory,
+    styled_axis,
+)
 
 
 def synthetic_figure(results):
@@ -40,8 +28,14 @@ def synthetic_figure(results):
         curve = means.loc[method]
         persistence = (curve.p00 + curve.p11) / 2
         label = "Ma trận thật" if method == "oracle" else LABELS[method]
-        top.plot(curve.index, persistence, label=label, color=COLORS[method],
-                 linewidth=1.8, linestyle="--" if method == "oracle" else "-")
+        top.plot(
+            curve.index,
+            persistence,
+            label=label,
+            color=COLORS[method],
+            linewidth=1.8,
+            linestyle="--" if method == "oracle" else "-",
+        )
     top.legend(ncol=2, frameon=False, loc="lower left")
     top.set_ylabel("Xác suất ở lại trung bình")
     top.set_title("Ước lượng độ bền của chế độ", loc="left", fontweight="bold")
@@ -49,8 +43,14 @@ def synthetic_figure(results):
     fixed = means.loc["fixed"].crps
     for method in ("discount", "window", "oracle"):
         improvement = (means.loc[method].crps - fixed).rolling(8, min_periods=1).mean()
-        bottom.plot(improvement.index, improvement, label=LABELS[method], color=COLORS[method],
-                    linewidth=1.8, linestyle="--" if method == "oracle" else "-")
+        bottom.plot(
+            improvement.index,
+            improvement,
+            label=LABELS[method],
+            color=COLORS[method],
+            linewidth=1.8,
+            linestyle="--" if method == "oracle" else "-",
+        )
     bottom.set_title("CRPS tại h=4 so với MS-AR cố định", loc="left", fontweight="bold")
     bottom.set_ylabel("Chênh lệch CRPS")
     bottom.set_xlabel("Số bước tính từ điểm gãy")
@@ -72,8 +72,14 @@ def gdp_figure(results):
     if not candidate.target.reset_index(drop=True).equals(fixed.target.reset_index(drop=True)):
         raise ValueError("GDP forecasts must share target dates")
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(8.4, 4.4), sharex=True, layout="constrained")
-    top.fill_between(dates, candidate.low90, candidate.high90, alpha=0.19, color=COLORS["discount"],
-                     label="Khoảng dự báo 90%")
+    top.fill_between(
+        dates,
+        candidate.low90,
+        candidate.high90,
+        alpha=0.19,
+        color=COLORS["discount"],
+        label="Khoảng dự báo 90%",
+    )
     top.plot(dates, candidate.actual, color="#172b42", linewidth=1.15, label="GDP quan sát")
     top.plot(dates, candidate["mean"], color=COLORS["discount"], linewidth=1.2, label="Trung bình dự báo")
     top.set_title("Dự báo tăng trưởng GDP Mỹ trước 4 quý", loc="left", fontweight="bold")
@@ -89,18 +95,15 @@ def gdp_figure(results):
     bottom.xaxis.set_major_formatter(DateFormatter("%Y"))
     for axis in (top, bottom):
         styled_axis(axis)
-        axis.axvspan(pd.Timestamp("2020-04-01"), pd.Timestamp("2020-07-01"),
-                     color="#d5dde5", alpha=0.65, zorder=0)
+        axis.axvspan(
+            pd.Timestamp("2020-04-01"),
+            pd.Timestamp("2020-07-01"),
+            color="#d5dde5",
+            alpha=0.65,
+            zorder=0,
+        )
     fig.savefig(results / "gdp_forecast.pdf")
     plt.close(fig)
-
-
-def number(value, digits=4):
-    return f"{value:.{digits}f}".replace(".", ",")
-
-
-def math_number(value, digits=4):
-    return number(value, digits).replace(",", "{,}")
 
 
 def table_lines(synthetic, gdp, ci):
@@ -109,7 +112,8 @@ def table_lines(synthetic, gdp, ci):
     for name in MODELS:
         values = [
             synthetic.loc[(scenario, horizon, name), "crps"]
-            for scenario in ("stable", "shift", "variance") for horizon in (1, 4)
+            for scenario in ("stable", "shift", "variance")
+            for horizon in (1, 4)
         ]
         rows.append(" & ".join([LABELS[name], *map(number, values)]) + r" \\")
     synth_rows = "\n".join(rows) + "\n"
@@ -121,15 +125,21 @@ def table_lines(synthetic, gdp, ci):
         rows.append(" & ".join([LABELS[name], *map(number, values), coverage]) + r" \\")
     gdp_rows = "\n".join(rows) + "\n"
 
-    comparison = [("shift", "fixed"), ("shift", "cumulative"), ("shift", "window"),
-                  ("stable", "fixed"), ("variance", "fixed")]
+    comparison = [
+        ("shift", "fixed"),
+        ("shift", "cumulative"),
+        ("shift", "window"),
+        ("stable", "fixed"),
+        ("variance", "fixed"),
+    ]
     scenarios = {"shift": "Điểm gãy trong $P$", "stable": "$P$ ổn định", "variance": "Sốc phương sai"}
     rows = []
     for scene, reference in comparison:
         delta = ci.loc[(scene, 4, "discount", reference)]
         interval = f"[{number(delta.ci_lower)}; {number(delta.ci_upper)}]"
-        rows.append(" & ".join([scenarios[scene], LABELS[reference], number(delta.mean_delta),
-                                interval]) + r" \\")
+        rows.append(
+            " & ".join([scenarios[scene], LABELS[reference], number(delta.mean_delta), interval]) + r" \\"
+        )
     return synth_rows, gdp_rows, "\n".join(rows) + "\n"
 
 
@@ -161,12 +171,18 @@ def write_tables(results):
     gdp_ci = pd.read_csv(results / "gdp_ci.csv").set_index(["horizon", "model", "reference"])
     protocol = json.loads((results / "protocol.json").read_text())
     scores = pd.read_csv(results / "synthetic_scores.csv.gz")
-    stress = scores.loc[(scores.scenario == "variance") & (scores.horizon == 4)
-                        & scores.offset.between(0, protocol["synthetic"]["post_break_origins"] - 1)]
+    stress = scores.loc[
+        (scores.scenario == "variance")
+        & (scores.horizon == 4)
+        & scores.offset.between(0, protocol["synthetic"]["post_break_origins"] - 1)
+    ]
     transition_error = stress.groupby("model").transition_error.mean()
     fragments = table_lines(synthetic, gdp, ci)
-    tables = (("synthetic_rows.tex", "SyntheticRows"), ("gdp_rows.tex", "GDPRows"),
-              ("ci_rows.tex", "ConfidenceRows"))
+    tables = (
+        ("synthetic_rows.tex", "SyntheticRows"),
+        ("gdp_rows.tex", "GDPRows"),
+        ("ci_rows.tex", "ConfidenceRows"),
+    )
     for (name, command), fragment in zip(tables, fragments):
         (results / name).write_text(rf"\newcommand{{\{command}}}{{%" + "\n" + fragment + "}\n")
 
@@ -214,9 +230,13 @@ def write_tables(results):
     (results / "result_values.tex").write_text("\n".join(lines) + "\n")
 
 
-if __name__ == "__main__":
-    results = results_directory("asnm")
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "pdf.fonttype": 42})
+def build(results=None) -> None:
+    results = results or results_directory("asnm")
+    configure_matplotlib()
     write_tables(results)
     synthetic_figure(results)
     gdp_figure(results)
+
+
+if __name__ == "__main__":
+    build()

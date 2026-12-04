@@ -1,9 +1,8 @@
 """Non-amortized variational factorization and switching VAR dynamics (DSARF)."""
 import torch
 from torch import nn
-from torch.nn import functional as F
 
-from _experiment import Gaussian, normal_kl
+from .utils import Gaussian, normal_kl
 
 
 class SwitchingVAR(nn.Module):

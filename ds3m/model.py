@@ -3,7 +3,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from _experiment import Gaussian, normal_kl
+from .utils import Gaussian, normal_kl
 
 
 class DS3M(nn.Module):

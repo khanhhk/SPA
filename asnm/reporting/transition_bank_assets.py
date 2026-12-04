@@ -1,23 +1,29 @@
-"""Generate report assets from the independently evaluated MS-AR experiment."""
+"""Generate report assets from the independently evaluated MS-AR ASNM experiment."""
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from .build_graduate_assets import rows_command
-from .build_report_assets import LABELS, number, results_directory, styled_axis
+from .style import LABELS, configure_matplotlib, number, results_directory, rows_command, styled_axis
 
 
-MODEL_NAMES = {**LABELS, "speed_only": "Chỉ đổi tốc độ", "scale_only": "Chỉ đổi nhiễu",
-               "bank": "ASNM"}
-MODEL_ORDER = ("ar", "fixed", "cumulative", "window", "discount", "speed_only",
-               "scale_only", "bank", "oracle")
+MODEL_NAMES = {
+    **LABELS,
+    "speed_only": "Chỉ đổi tốc độ",
+    "scale_only": "Chỉ đổi nhiễu",
+    "bank": "ASNM",
+}
+MODEL_ORDER = ("ar", "fixed", "cumulative", "window", "discount", "speed_only", "scale_only", "bank", "oracle")
 REFERENCES = ("fixed", "discount", "window", "ar")
 
 
-def main(results):
+def build(results=None) -> None:
+    results = results or results_directory("asnm")
     summary = pd.read_csv(results / "transition_bank_summary.csv").set_index(["scenario", "horizon", "model"])
-    contrasts = (pd.read_csv(results / "transition_bank_ci.csv")
-                 .set_index(["scenario", "horizon", "reference"]).sort_index())
+    contrasts = (
+        pd.read_csv(results / "transition_bank_ci.csv")
+        .set_index(["scenario", "horizon", "reference"])
+        .sort_index()
+    )
     columns = [(scenario, h) for scenario in ("stable", "shift", "variance") for h in (1, 4)]
     eligible = summary.drop(index="oracle", level="model")
     best = eligible.crps.groupby(level=["scenario", "horizon"]).min()
@@ -32,8 +38,10 @@ def main(results):
             row.append(value)
         rows.append(row)
     changes = {
-        "BankShiftGain": ("shift", "fixed"), "BankDiscountGain": ("shift", "discount"),
-        "BankWindowGain": ("shift", "window"), "BankVarianceGain": ("variance", "fixed"),
+        "BankShiftGain": ("shift", "fixed"),
+        "BankDiscountGain": ("shift", "discount"),
+        "BankWindowGain": ("shift", "window"),
+        "BankVarianceGain": ("variance", "fixed"),
         "BankStableCost": ("stable", "fixed"),
     }
     definitions = [rows_command("BankScoreRows", rows)]
@@ -46,7 +54,7 @@ def main(results):
     offsets = np.arange(len(data))
     point = data.mean_delta.to_numpy()
     errors = np.vstack((point - data.ci_lower, data.ci_upper - point))
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "pdf.fonttype": 42})
+    configure_matplotlib()
     fig, axis = plt.subplots(figsize=(7.6, 2.6), layout="constrained")
     axis.axvline(0, color="#64748b", linewidth=1, linestyle=":")
     axis.errorbar(point, offsets, xerr=errors, fmt="o", color="#057b72", capsize=4)
@@ -59,4 +67,4 @@ def main(results):
 
 
 if __name__ == "__main__":
-    main(results_directory("asnm"))
+    build()

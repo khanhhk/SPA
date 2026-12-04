@@ -11,8 +11,8 @@ import numpy as np
 import pandas as pd
 
 from .msar import Update, fit_models, forecast_scores, oracle_paths
-from .run_experiment import (BREAK, FIXED, HORIZONS, LENGTH, POST, STABILITY_LIMIT, TRAIN,
-                            baseline_rules, bootstrap_differences, score_update, simulate_scenarios)
+from .simulation import (BREAK, FIXED, HORIZONS, LENGTH, POST, STABILITY_LIMIT, TRAIN,
+                         baseline_rules, bootstrap_differences, score_update, simulate_scenarios)
 from .transition_bank import SPEED_FACTORS, SPEED_PRIOR, Bank, bank_crps, filter_bank
 
 
@@ -100,7 +100,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--stage", choices=("validation", "test", "all"), default="all")
-    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "results" / "independent")
+    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "results")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     build = args.output / "transition_bank_protocol.json"

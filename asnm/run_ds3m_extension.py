@@ -3,6 +3,7 @@ import argparse
 import csv
 from dataclasses import dataclass
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -11,8 +12,12 @@ import numpy as np
 import torch
 
 
-from _experiment import sha256
 from ds3m.model import DS3M
+
+
+def sha256(path: Path) -> str:
+    with path.open("rb") as data:
+        return hashlib.file_digest(data, "sha256").hexdigest()
 
 
 ROOT = Path(__file__).resolve().parent
@@ -258,8 +263,8 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--paper-results", type=Path, default=ROOT.parent / "ds3m" / "results" / "independent",
+    parser.add_argument("--paper-results", type=Path, default=ROOT.parent / "ds3m" / "results",
                         help="Directory containing the seed-specific DS³M training results")
-    parser.add_argument("--output", type=Path, default=ROOT / "results" / "independent")
+    parser.add_argument("--output", type=Path, default=ROOT / "results")
     parser.add_argument("--particles", type=int, choices=(64, 128, 256), default=128)
     main(parser.parse_args())

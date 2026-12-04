@@ -1,4 +1,4 @@
-"""Data loading, training and run artifacts for the independent implementations."""
+"""Training, artifact, download, and Gaussian module helpers for RED-SDS."""
 import argparse
 import copy
 import hashlib
@@ -14,28 +14,31 @@ from torch import nn
 from torch.nn import functional as F
 
 
-def parser(paper, description, epochs, batch_size):
+PACKAGE_DIR = Path(__file__).resolve().parent
+
+
+def build_parser(description: str, epochs: int, batch_size: int) -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(description=description)
     cli.add_argument("--seed", type=int, default=0)
     cli.add_argument("--epochs", type=int, default=epochs)
     cli.add_argument("--batch-size", type=int, default=batch_size)
-    cli.add_argument("--output", type=Path, default=Path(paper) / "results" / "independent")
+    cli.add_argument("--output", type=Path, default=PACKAGE_DIR / "results")
     return cli
 
 
-def initialize(args):
+def initialize(args: argparse.Namespace) -> None:
     if args.epochs < 1 or args.batch_size < 1:
         raise ValueError("epochs and batch size must be positive")
     torch.set_num_threads(1)
     torch.manual_seed(args.seed)
 
 
-def sha256(path):
+def sha256(path: Path) -> str:
     with path.open("rb") as data:
         return hashlib.file_digest(data, "sha256").hexdigest()
 
 
-def download(url, path, digest):
+def download(url: str, path: Path, digest: str) -> Path:
     if not path.is_file():
         path.parent.mkdir(parents=True, exist_ok=True)
         with urlopen(url, timeout=60) as response:
@@ -55,25 +58,25 @@ def download(url, path, digest):
     return path
 
 
-def normal_kl(mean, scale, prior_mean, prior_scale):
-    return (prior_scale.log() - scale.log()
-            + ((mean - prior_mean).square() + scale.square()) / (2 * prior_scale.square()) - 0.5)
-
-
 class Gaussian(nn.Module):
-    def __init__(self, inputs, dimensions, width):
+    def __init__(self, inputs: int, dimensions: int, width: int):
         super().__init__()
-        self.body = nn.Sequential(nn.Linear(inputs, width), nn.Tanh(), nn.Linear(width, 2 * dimensions))
+        self.body = nn.Sequential(
+            nn.Linear(inputs, width),
+            nn.Tanh(),
+            nn.Linear(width, 2 * dimensions),
+        )
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor):
         mean, raw = self.body(x).chunk(2, dim=-1)
         return mean, F.softplus(raw) + 1e-3
 
 
-def fit(model, train, valid, loss, args, learning_rate, *, patience=15, weight_decay=0):
+def fit(model, train, valid, loss, args, learning_rate: float, *, patience: int = 15, weight_decay: float = 0):
     """Choose the checkpoint by mean validation loss, using fixed validation random draws."""
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     best, checkpoint, history = float("inf"), None, []
+    best_epoch = 1
     for epoch in range(1, args.epochs + 1):
         model.train()
         train_total = 0.0
@@ -88,8 +91,9 @@ def fit(model, train, valid, loss, args, learning_rate, *, patience=15, weight_d
         model.eval()
         with torch.no_grad(), torch.random.fork_rng(devices=[]):
             torch.manual_seed(72139)
-            score = sum(loss(model, batch).item() * len(batch)
-                        for batch in valid.split(args.batch_size)) / len(valid)
+            score = sum(
+                loss(model, batch).item() * len(batch) for batch in valid.split(args.batch_size)
+            ) / len(valid)
         if not np.isfinite(score):
             raise ValueError(f"Nonfinite validation loss at epoch {epoch}")
         history.append({"epoch": epoch, "train_loss": train_total / len(train), "validation_loss": score})
@@ -104,7 +108,7 @@ def fit(model, train, valid, loss, args, learning_rate, *, patience=15, weight_d
     return best_epoch, history
 
 
-def save_run(folder, paper, args, model, metrics, predictions, config, best_epoch, history, began):
+def save_run(folder: Path, paper: str, args, model, metrics, predictions, config, best_epoch: int, history, began: float):
     if folder.exists():
         raise FileExistsError(f"Run already exists: {folder}")
     folder.mkdir(parents=True)
@@ -112,10 +116,17 @@ def save_run(folder, paper, args, model, metrics, predictions, config, best_epoc
     torch.save(model.state_dict(), weights)
     np.savez_compressed(folder / "predictions.npz", **predictions)
     record = {
-        "paper": paper, "implementation": "independent", "seed": args.seed,
-        "epochs": args.epochs, "batch_size": args.batch_size, "best_epoch": best_epoch,
-        "torch": torch.__version__, "config": config, "metrics": metrics,
-        "sha256": {weights.name: sha256(weights)}, "elapsed_seconds": round(monotonic() - began, 2),
+        "paper": paper,
+        "implementation": "independent",
+        "seed": args.seed,
+        "epochs": args.epochs,
+        "batch_size": args.batch_size,
+        "best_epoch": best_epoch,
+        "torch": torch.__version__,
+        "config": config,
+        "metrics": metrics,
+        "sha256": {weights.name: sha256(weights)},
+        "elapsed_seconds": round(monotonic() - began, 2),
     }
     (folder / "history.json").write_text(json.dumps(history, indent=2) + "\n")
     (folder / "run.json").write_text(json.dumps(record, indent=2, allow_nan=False) + "\n")

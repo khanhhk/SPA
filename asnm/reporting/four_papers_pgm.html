@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @page {
+    size: 780px 268px;
+    margin: 0;
+  }
+  @media print {
+    html, body {
+      width: 780px;
+      height: 268px;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: #0f172a;
+  }
+  svg {
+    display: block;
+    width: 780px;
+    height: 268px;
+  }
+  .venue {
+    font-size: 8.4px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .title {
+    font-size: 12.2px;
+    font-weight: 700;
+    fill: #0f172a;
+  }
+  .cap {
+    font-size: 9px;
+    fill: #475569;
+  }
+  .math {
+    font-family: "Georgia", "Times New Roman", serif;
+    font-size: 11px;
+    fill: #0f172a;
+  }
+  .mi { font-style: italic; }
+  .sub { font-size: 7.6px; }
+  .divider {
+    stroke: #e2e8f0;
+    stroke-width: 1;
+    stroke-dasharray: 2.5 3;
+  }
+  .edge {
+    fill: none;
+    stroke: #475569;
+    stroke-width: 1.35;
+    stroke-linecap: round;
+  }
+  .edge-teal {
+    fill: none;
+    stroke: #0d9488;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .edge-indigo {
+    fill: none;
+    stroke: #4f46e5;
+    stroke-width: 1.45;
+    stroke-linecap: round;
+  }
+  .edge-amber {
+    fill: none;
+    stroke: #d97706;
+    stroke-width: 1.45;
+    stroke-linecap: round;
+  }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 780 268" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a-slate" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse">
+      <path d="M 1 1.8 L 8.8 5 L 1 8.2 z" fill="#475569"/>
+    </marker>
+    <marker id="a-teal" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse">
+      <path d="M 1 1.8 L 8.8 5 L 1 8.2 z" fill="#0d9488"/>
+    </marker>
+    <marker id="a-indigo" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse">
+      <path d="M 1 1.8 L 8.8 5 L 1 8.2 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="a-amber" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse">
+      <path d="M 1 1.8 L 8.8 5 L 1 8.2 z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <!-- Vertical dividers separating 4 architectures -->
+  <line x1="195" y1="14" x2="195" y2="226" class="divider"/>
+  <line x1="390" y1="14" x2="390" y2="226" class="divider"/>
+  <line x1="585" y1="14" x2="585" y2="226" class="divider"/>
+
+  <!-- ==================== 1. DSARF ==================== -->
+  <g transform="translate(12, 0)">
+    <text x="0" y="20" class="venue" fill="#0f766e">AAAI 2021</text>
+    <text x="0" y="36" class="title">DSARF</text>
+    <text x="0" y="49" class="cap">Switching factor dynamics</text>
+
+    <!-- S_{t-1} -> S_t (teal) -->
+    <circle cx="42" cy="80" r="14" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+    <text x="42" y="84" text-anchor="middle" class="math"><tspan class="mi">S</tspan><tspan class="sub" dy="2">t−1</tspan></text>
+    <circle cx="118" cy="80" r="14" fill="#99f6e4" stroke="#0d9488" stroke-width="1.8"/>
+    <text x="118" y="84" text-anchor="middle" class="math"><tspan class="mi">S</tspan><tspan class="sub" dy="2">t</tspan></text>
+    <path d="M 56 80 L 101 80" class="edge-teal" marker-end="url(#a-teal)"/>
+
+    <!-- w_{t-L} -> w_t (indigo) -->
+    <circle cx="42" cy="136" r="14" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="42" y="140" text-anchor="middle" class="math"><tspan class="mi">w</tspan><tspan class="sub" dy="2">t−L</tspan></text>
+    <circle cx="118" cy="136" r="14" fill="#c7d2fe" stroke="#4f46e5" stroke-width="1.8"/>
+    <text x="118" y="140" text-anchor="middle" class="math"><tspan class="mi">w</tspan><tspan class="sub" dy="2">t</tspan></text>
+    <path d="M 56 136 L 101 136" class="edge-indigo" marker-end="url(#a-indigo)"/>
+    <!-- S_t -> w_t -->
+    <path d="M 118 94 L 118 119" class="edge-teal" marker-end="url(#a-teal)"/>
+
+    <!-- Global factor matrix F (amber diamond/rounded) -->
+    <rect x="144" y="124" width="26" height="24" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+    <text x="157" y="140" text-anchor="middle" class="math"><tspan class="mi">F</tspan></text>
+
+    <!-- Y_t observed -->
+    <circle cx="118" cy="192" r="14" fill="#e2e8f0" stroke="#334155" stroke-width="1.7"/>
+    <text x="118" y="196" text-anchor="middle" class="math"><tspan class="mi">Y</tspan><tspan class="sub" dy="2">t</tspan></text>
+    <path d="M 118 150 L 118 175" class="edge" marker-end="url(#a-slate)"/>
+    <path d="M 149 148 L 128 179" class="edge-amber" marker-end="url(#a-amber)"/>
+
+    <text x="86" y="222" text-anchor="middle" class="cap">Low-rank factors F · VAR lags</text>
+  </g>
+
+  <!-- ==================== 2. DS³M ==================== -->
+  <g transform="translate(207, 0)">
+    <text x="0" y="20" class="venue" fill="#0f766e">IJF 2026</text>
+    <text x="0" y="36" class="title">DS³M</text>
+    <text x="0" y="49" class="cap">GRU history + fixed matrix Γ</text>
+
+    <!-- S_{t-1} -> S_t via Gamma -->
+    <circle cx="38" cy="80" r="14" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+    <text x="38" y="84" text-anchor="middle" class="math"><tspan class="mi">S</tspan><tspan class="sub" dy="2">t−1</tspan></text>
+    <circle cx="114" cy="80" r="14" fill="#99f6e4" stroke="#0d9488" stroke-width="1.8"/>
+    <text x="114" y="84" text-anchor="middle" class="math"><tspan class="mi">S</tspan><tspan class="sub" dy="2">t</tspan></text>
+    <path d="M 52 80 L 97 80" class="edge-teal" marker-end="url(#a-teal)"/>
+    <text x="75" y="74" text-anchor="middle" class="math" style="fill:#0f766e">Γ</text>
+
+    <!-- Z_{t-1} -> Z_t -->
+    <circle cx="38" cy="136" r="14" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="38" y="140" text-anchor="middle" class="math"><tspan class="mi">Z</tspan><tspan class="sub" dy="2">t−1</tspan></text>
+    <circle cx="114" cy="136" r="14" fill="#c7d2fe" stroke="#4f46e5" stroke-width="1.8"/>
+    <text x="114" y="140" text-anchor="middle" class="math"><tspan class="mi">Z</tspan><tspan class="sub" dy="2">t</tspan></text>
+    <path d="M 52 136 L 97 136" class="edge-indigo" marker-end="url(#a-indigo)"/>
+    <path d="M 114 94 L 114 119" class="edge-teal" marker-end="url(#a-teal)"/>
+
+    <!-- GRU deterministic memory H_t (amber rounded box) -->
+    <rect x="142" y="124" width="28" height="24" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+    <text x="156" y="140" text-anchor="middle" class="math"><tspan class="mi">H</tspan><tspan class="sub" dy="2">t</tspan></text>
+    <path d="M 142 136 L 131 136" class="edge-amber" marker-end="url(#a-amber)"/>
+
+    <!-- Y_t observed -->
+    <circle cx="114" cy="192" r="14" fill="#e2e8f0" stroke="#334155" stroke-width="1.7"/>
+    <text x="114" y="196" text-anchor="middle" class="math"><tspan class="mi">Y</tspan><tspan class="sub" dy="2">t</tspan></text>
+    <path d="M 114 150 L 114 175" class="edge" marker-end="url(#a-slate)"/>
+    <path d="M 148 148 L 125 180" class="edge-amber" marker-end="url(#a-amber)"/>
+    <!-- S_t -> Y_t curved -->
+    <path d="M 101 87 C 82 115, 82 158, 100 183" class="edge-teal" stroke-dasharray="2.5 2" marker-end="url(#a-teal)"/>
+
+    <text x="86" y="222" text-anchor="middle" class="cap">Decoupled Γ · GRU skip to Yₜ</text>
+  </g>
+
+  <!-- ==================== 3. RED-SDS ==================== -->
+  <g transform="translate(402, 0)">
+    <text x="0" y="20" class="venue" fill="#0f766e">NeurIPS 2021</text>
+    <text x="0" y="36" class="title">RED-SDS</text>
+    <text x="0" y="49" class="cap">Explicit duration counter Cₜ</text>
+
+    <!-- C_{t-1} -> C_t (amber duration counter) -->
+    <rect x="24" y="64" width="28" height="24" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+    <text x="38" y="80" text-anchor="middle" class="math"><tspan class="mi">C</tspan><tspan class="sub" dy="2">t−1</tspan></text>
+    <rect x="104" y="64" width="28" height="24" rx="6" fill="#fde68a" stroke="#d97706" stroke-width="1.8"/>
+    <text x="118" y="80" text-anchor="middle" class="math"><tspan class="mi">C</tspan><tspan class="sub" dy="2">t</tspan></text>
+    <path d="M 52 76 L 101 76" class="edge-amber" marker-end="url(#a-amber)"/>
+
+    <!-- S_{t-1} -> S_t (teal) -->
+    <circle cx="38" cy="122" r="14" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+    <text x="38" y="126" text-anchor="middle" class="math"><tspan class="mi">S</tspan><tspan class="sub" dy="2">t−1</tspan></text>
+    <circle cx="118" cy="122" r="14" fill="#99f6e4" stroke="#0d9488" stroke-width="1.8"/>
+    <text x="118" y="126" text-anchor="middle" class="math"><tspan class="mi">S</tspan><tspan class="sub" dy="2">t</tspan></text>
+    <path d="M 52 122 L 101 122" class="edge-teal" marker-end="url(#a-teal)"/>
+    <!-- C_t -> S_t -->
+    <path d="M 118 88 L 118 105" class="edge-amber" marker-end="url(#a-amber)"/>
+    <!-- S_{t-1} -> C_t -->
+    <path d="M 50 114 L 102 84" class="edge-teal" stroke-dasharray="2.5 2" marker-end="url(#a-teal)"/>
+
+    <!-- Z_{t-1} -> Z_t (indigo) -->
+    <circle cx="38" cy="176" r="14" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="38" y="180" text-anchor="middle" class="math"><tspan class="mi">Z</tspan><tspan class="sub" dy="2">t−1</tspan></text>
+    <circle cx="118" cy="176" r="14" fill="#c7d2fe" stroke="#4f46e5" stroke-width="1.8"/>
+    <text x="118" y="180" text-anchor="middle" class="math"><tspan class="mi">Z</tspan><tspan class="sub" dy="2">t</tspan></text>
+    <path d="M 52 176 L 101 176" class="edge-indigo" marker-end="url(#a-indigo)"/>
+    <!-- Z_{t-1} -> S_t (recurrent state feedback!) -->
+    <path d="M 50 168 L 105 131" class="edge-indigo" marker-end="url(#a-indigo)"/>
+    <!-- S_t -> Z_t -->
+    <path d="M 118 136 L 118 159" class="edge-teal" marker-end="url(#a-teal)"/>
+
+    <!-- Y_t observed on right -->
+    <circle cx="160" cy="176" r="13" fill="#e2e8f0" stroke="#334155" stroke-width="1.7"/>
+    <text x="160" y="180" text-anchor="middle" class="math"><tspan class="mi">Y</tspan><tspan class="sub" dy="2">t</tspan></text>
+    <path d="M 132 176 L 144 176" class="edge" marker-end="url(#a-slate)"/>
+
+    <text x="88" y="222" text-anchor="middle" class="cap">Hazard reset + Zₜ₋₁ → Sₜ</text>
+  </g>
+
+  <!-- ==================== 4. NCDSSM ==================== -->
+  <g transform="translate(597, 0)">
+    <text x="0" y="20" class="venue" fill="#0f766e">ICML 2023</text>
+    <text x="0" y="36" class="title">NCDSSM-LL</text>
+    <text x="0" y="49" class="cap">Continuous-time SDE + auxiliary</text>
+
+    <!-- Continuous SDE flow Z_{t_{k-1}} ~~~> Z_{t_k} -->
+    <circle cx="36" cy="94" r="15" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="36" y="98" text-anchor="middle" class="math"><tspan class="mi">Z</tspan><tspan class="sub" dy="2">t<tspan font-size="6">k−1</tspan></tspan></text>
+    <circle cx="132" cy="94" r="15" fill="#c7d2fe" stroke="#4f46e5" stroke-width="1.8"/>
+    <text x="132" y="98" text-anchor="middle" class="math"><tspan class="mi">Z</tspan><tspan class="sub" dy="2">t<tspan font-size="6">k</tspan></tspan></text>
+
+    <!-- Smooth continuous wave arrow representing SDE over Delta t -->
+    <path d="M 52 94 C 66 80, 78 108, 92 94 C 102 84, 108 94, 114 94" class="edge-indigo" marker-end="url(#a-indigo)"/>
+    <text x="84" y="77" text-anchor="middle" class="math" style="fill:#4f46e5; font-size:9.8px;">d<tspan class="mi">Z</tspan> (Δ<tspan class="mi">t</tspan>)</text>
+    <text x="84" y="114" text-anchor="middle" class="cap" style="fill:#4f46e5">F(z) = Σ αⱼ(z)Fⱼ</text>
+
+    <!-- Auxiliary pseudo-observation A_k (amber) -->
+    <rect x="118" y="130" width="28" height="24" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+    <text x="132" y="146" text-anchor="middle" class="math"><tspan class="mi">A</tspan><tspan class="sub" dy="2">k</tspan></text>
+    <path d="M 132 109 L 132 127" class="edge-indigo" marker-end="url(#a-indigo)"/>
+
+    <!-- Observation Y_k -->
+    <circle cx="132" cy="192" r="14" fill="#e2e8f0" stroke="#334155" stroke-width="1.7"/>
+    <text x="132" y="196" text-anchor="middle" class="math"><tspan class="mi">Y</tspan><tspan class="sub" dy="2">k</tspan></text>
+    <path d="M 132 154 L 132 175" class="edge-amber" marker-end="url(#a-amber)"/>
+
+    <!-- Missing observation dashed indicator on left -->
+    <circle cx="36" cy="192" r="15" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3 2"/>
+    <text x="36" y="195" text-anchor="middle" style="font-size:7.6px; fill:#94a3b8;">missing</text>
+
+    <text x="84" y="222" text-anchor="middle" class="cap">Kalman filter on irregular tₖ</text>
+  </g>
+
+  <!-- ==================== SHARED COLOR LEGEND ==================== -->
+  <line x1="16" y1="236" x2="764" y2="236" stroke="#e2e8f0" stroke-width="1"/>
+  <g transform="translate(82, 245)">
+    <circle cx="8" cy="8" r="6" fill="#99f6e4" stroke="#0d9488" stroke-width="1.4"/>
+    <text x="20" y="11.5" class="cap">Discrete regime (Sₜ)</text>
+
+    <circle cx="158" cy="8" r="6" fill="#c7d2fe" stroke="#4f46e5" stroke-width="1.4"/>
+    <text x="170" y="11.5" class="cap">Continuous latent state (wₜ, Zₜ)</text>
+
+    <rect x="348" y="2" width="12" height="12" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.4"/>
+    <text x="366" y="11.5" class="cap">Structural extension (F, Hₜ, Cₜ, Aₖ)</text>
+
+    <circle cx="554" cy="8" r="6" fill="#e2e8f0" stroke="#334155" stroke-width="1.4"/>
+    <text x="566" y="11.5" class="cap">Observation (Yₜ)</text>
+  </g>
+</svg>
+</body>
+</html>
